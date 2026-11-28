@@ -6,6 +6,9 @@
   <title>Minecraft Web</title>
 
   <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./launchericon-512x512.png" />
+  <link rel="apple-touch-icon" href="./launchericon-512x512.png" />
+
   <meta name="theme-color" content="#2e7d32" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -45,6 +48,11 @@
       gap: 16px;
       padding: 24px;
       text-align: center;
+      z-index: 10;
+    }
+
+    #fallback.visible {
+      display: flex;
     }
 
     #fallback a {
@@ -74,17 +82,33 @@
   </div>
 
   <script>
+    const frame = document.getElementById("game-frame");
+    const fallback = document.getElementById("fallback");
+    let loaded = false;
+
+    frame.addEventListener("load", () => {
+      loaded = true;
+    });
+
+    setTimeout(() => {
+      if (!loaded) {
+        fallback.classList.add("visible");
+      }
+    }, 8000);
+
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         const swCode = `
-          self.addEventListener("install", (event) => {
+          self.addEventListener("install", () => {
             self.skipWaiting();
           });
           self.addEventListener("activate", (event) => {
             event.waitUntil(self.clients.claim());
           });
           self.addEventListener("fetch", (event) => {
-            event.respondWith(fetch(event.request));
+            event.respondWith(
+              fetch(event.request).catch(() => caches.match(event.request))
+            );
           });
         `;
         const blob = new Blob([swCode], { type: "application/javascript" });
